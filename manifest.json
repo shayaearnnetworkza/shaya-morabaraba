@@ -1,0 +1,12 @@
+{
+  "name": "Shaya Morabaraba",
+  "short_name": "Morabaraba",
+  "description": "Free South African Morabaraba (Murabaraba) game by Shaya Earn Network. Place 12 cows, make mills and shoot opponent cows.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#170d05",
+  "theme_color": "#170d05",
+  "icons": [{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+}
