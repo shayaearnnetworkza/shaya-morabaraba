@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Shaya Morabaraba (Murabaraba) - Free Morabaraba Game</title>
-<meta name="description" content="Free South African Morabaraba (Murabaraba) game by Shaya Earn Network. Detailed wooden board, diagonal lines, place 12 cows, make mills, shoot opponent cows.">
+<meta name="description" content="Free South African Morabaraba (Murabaraba) game by Shaya Earn Network. Detailed wooden board, diagonal lines, place 12 pieces, make mills, shoot opponent pieces.">
 <meta name="theme-color" content="#170d05">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
@@ -42,10 +42,10 @@ button.on{background:var(--gold);color:#111}
 </header>
 
 <div class="stats">
-<div class="stat"><small>YOUR COWS</small><b id="mine">12</b></div>
+<div class="stat"><small>WHITE</small><b id="mine">12</b></div>
 <div class="stat"><small>TO PLACE</small><b id="hand">12</b></div>
-<div class="stat"><small>BLACK COWS</small><b id="theirs">12</b></div>
-<div class="stat"><small>TURN</small><b id="turn">Gold</b></div>
+<div class="stat"><small>BLACK</small><b id="theirs">12</b></div>
+<div class="stat"><small>TURN</small><b id="turn">White</b></div>
 </div>
 
 <div class="levels">
@@ -55,10 +55,11 @@ button.on{background:var(--gold);color:#111}
 </div>
 
 <canvas id="game" width="1080" height="1080"></canvas>
-<p class="mut" id="msg">Tap empty point to place cow. Diagonal mills count.</p>
+<p class="mut" id="msg">Tap empty point to place piece. Diagonal mills count.</p>
 
 <div class="controls">
-<button id="newBtn">🐄 New Game</button>
+<button id="newBtn">New Game</button>
+<button id="undoBtn">↩️ Undo 20 🪙</button>
 <button id="hintBtn">💡 Hint 20 🪙</button>
 <button id="shareBtn">Share</button>
 </div>
@@ -91,6 +92,11 @@ MILLS.forEach(m=>{
 let board,hand,turn,selected,capture,over,thinking=false;
 let level=localStorage.shayaMuraLevel||'normal';
 let coins=+localStorage.shayaMuraCoins||0;
+let history=[];
+function pushHistory(){
+ history.push(JSON.stringify({board,hand,turn,selected,capture,over}));
+ if(history.length>30)history.shift();
+}
 
 const count=p=>board.filter(v=>v===p).length;
 const total=p=>count(p)+hand[p];
@@ -123,7 +129,7 @@ function save(){
  $('mine').innerText=total('w');
  $('hand').innerText=hand.w;
  $('theirs').innerText=total('b');
- $('turn').innerText=over?'End':turn==='w'?'Gold':'Black';
+ $('turn').innerText=over?'End':turn==='w'?'White':'Black';
  $('coins').innerText=coins;
  localStorage.shayaMuraCoins=coins;
 }
@@ -141,7 +147,6 @@ function drawWood(){
  g.addColorStop(0,'#c07a24');g.addColorStop(.35,'#8a4f12');
  g.addColorStop(.65,'#6b3a0d');g.addColorStop(1,'#3d1e05');
  x.fillStyle=g;x.fillRect(0,0,W,W);
-
  for(let i=0;i<7;i++){
   x.fillStyle=i%2?'rgba(255,205,120,.06)':'rgba(0,0,0,.08)';
   x.fillRect(0,i*155,W,155);
@@ -166,15 +171,9 @@ function drawWood(){
  v.addColorStop(0,'rgba(255,230,160,.14)');
  v.addColorStop(1,'rgba(0,0,0,.48)');
  x.fillStyle=v;x.fillRect(0,0,W,W);
-
  x.strokeStyle='#2a1605';x.lineWidth=26;roundRect(22,22,W-44,W-44,52);x.stroke();
  x.strokeStyle='#f5c518';x.lineWidth=5;roundRect(42,42,W-84,W-84,42);x.stroke();
  x.strokeStyle='rgba(255,240,190,.45)';x.lineWidth=2;roundRect(58,58,W-116,W-116,34);x.stroke();
-
- x.fillStyle='#f5c518';x.font='900 34px Arial';x.textAlign='center';
- x.fillText('SHAYA MORABARABA',W/2,88);
- x.fillStyle='rgba(255,235,190,.85)';x.font='700 20px Arial';
- x.fillText('MURABARABA • SOUTH AFRICA',W/2,1015);
 }
 function drawLine(a,b){
  let A=xy(a),B=xy(b);
@@ -186,63 +185,52 @@ function drawLine(a,b){
  x.strokeStyle='#f5c518';x.lineWidth=4;
  x.beginPath();x.moveTo(A.x,A.y-4);x.lineTo(B.x,B.y-4);x.stroke();
 }
-function drawCow(i,color){
- let a=xy(i),gold=color==='w';
+function drawPiece(i,color){
+ let a=xy(i),white=color==='w';
  x.fillStyle='rgba(0,0,0,.45)';
  x.beginPath();x.ellipse(a.x,a.y+42,52,16,0,0,Math.PI*2);x.fill();
-
- x.strokeStyle=gold?'#fff0a8':'#d1d5db';x.lineWidth=10;x.lineCap='round';
- x.beginPath();x.moveTo(a.x-34,a.y-24);x.quadraticCurveTo(a.x-62,a.y-48,a.x-48,a.y-66);x.stroke();
- x.beginPath();x.moveTo(a.x+34,a.y-24);x.quadraticCurveTo(a.x+62,a.y-48,a.x+48,a.y-66);x.stroke();
-
  let g=x.createRadialGradient(a.x-18,a.y-24,8,a.x,a.y,58);
- if(gold){g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#f5c518');g.addColorStop(.75,'#b45309');g.addColorStop(1,'#713f12')}
- else{g.addColorStop(0,'#9ca3af');g.addColorStop(.35,'#374151');g.addColorStop(.75,'#111827');g.addColorStop(1,'#000')}
+ if(white){
+  g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#f3f4f6');
+  g.addColorStop(.78,'#d1d5db');g.addColorStop(1,'#9ca3af');
+ }else{
+  g.addColorStop(0,'#6b7280');g.addColorStop(.35,'#1f2937');
+  g.addColorStop(.75,'#030712');g.addColorStop(1,'#000000');
+ }
  x.fillStyle=g;
- x.strokeStyle=selected===i?'#22c55e':gold?'#fff2b0':'#e5e7eb';
- x.lineWidth=selected===i?9:5;
- x.shadowColor=selected===i?'#22c55e':'rgba(0,0,0,.5)';
- x.shadowBlur=selected===i?26:12;
+ x.strokeStyle=selected===i?'rgba(34,197,94,.65)':white?'#ffffff':'#9ca3af';
+ x.lineWidth=selected===i?7:4;
+ x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=12;
  x.beginPath();x.arc(a.x,a.y,50,0,Math.PI*2);x.fill();x.stroke();
  x.shadowBlur=0;
-
- x.fillStyle=gold?'rgba(255,255,255,.55)':'rgba(255,255,255,.25)';
+ x.strokeStyle=white?'rgba(107,114,128,.55)':'rgba(255,255,255,.28)';
+ x.lineWidth=4;
+ x.beginPath();x.arc(a.x,a.y,34,0,Math.PI*2);x.stroke();
+ x.fillStyle=white?'rgba(255,255,255,.85)':'rgba(255,255,255,.28)';
  x.beginPath();x.ellipse(a.x-18,a.y-26,20,11,-.6,0,Math.PI*2);x.fill();
-
- x.font='48px Arial';x.textAlign='center';x.textBaseline='middle';
- x.fillText('🐄',a.x,a.y+3);
 }
 function draw(){
  drawWood();
  MILLS.forEach(m=>drawLine(m[0],m[2]));
-
  let hints=[];
  if(turn==='w'&&!over){
   if(capture)hints=capturable('w');
   else if(hand.w>0)hints=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
   else if(selected!==null)hints=legalMoves('w').filter(m=>m.from===selected).map(m=>m.to);
  }
-
  P.forEach((p,i)=>{
   let a=xy(i);
   let g=x.createRadialGradient(a.x-5,a.y-6,2,a.x,a.y,24);
   g.addColorStop(0,'#5a3510');g.addColorStop(1,'#120801');
   x.fillStyle=g;x.strokeStyle='#f5c518';x.lineWidth=3;
   x.beginPath();x.arc(a.x,a.y,21,0,Math.PI*2);x.fill();x.stroke();
-
   if(hints.includes(i)){
-   x.strokeStyle=capture?'#ef4444':'#22c55e';x.lineWidth=8;
-   x.shadowColor=x.strokeStyle;x.shadowBlur=22;
-   x.beginPath();x.arc(a.x,a.y,38,0,Math.PI*2);x.stroke();
-   x.shadowBlur=0;
+   x.strokeStyle=capture?'rgba(239,68,68,.45)':'rgba(34,197,94,.32)';
+   x.lineWidth=5;x.shadowBlur=0;
+   x.beginPath();x.arc(a.x,a.y,36,0,Math.PI*2);x.stroke();
   }
-  x.fillStyle='rgba(255,240,190,.75)';
-  x.font='700 17px Arial';x.textAlign='center';
-  x.fillText(i+1,a.x,a.y-34);
  });
-
- board.forEach((v,i)=>{if(v)drawCow(i,v)});
-
+ board.forEach((v,i)=>{if(v)drawPiece(i,v)});
  if(over){
   x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,W,W);
   x.fillStyle='#f5c518';x.font='900 92px Arial';x.textAlign='center';
@@ -252,7 +240,7 @@ function draw(){
 }
 function newGame(){
  board=Array(24).fill(null);hand={w:12,b:12};turn='w';
- selected=null;capture=false;over=false;thinking=false;
+ selected=null;capture=false;over=false;thinking=false;history=[];
  $('msg').innerText='Level '+level.toUpperCase()+'. Tap empty point. Diagonal mills count.';
  draw();
 }
@@ -270,7 +258,7 @@ function checkEnd(){
 function afterMove(p,to){
  if(makesMill(to,p)&&capturable(p).length){
   capture=true;
-  if(p==='w'){$('msg').innerText='🔫 Mill! Tap black cow to shoot.';draw()}
+  if(p==='w'){$('msg').innerText='🔫 Mill! Tap black piece to shoot.';draw()}
   else setTimeout(aiCapture,550);
   return;
  }
@@ -281,7 +269,7 @@ function endTurn(){
  if(checkEnd()){draw();return}
  turn=turn==='w'?'b':'w';draw();
  if(turn==='b')setTimeout(aiMove,600);
- else $('msg').innerText=hand.w>0?'Place cow: '+hand.w+' left.':'Tap your cow, tap green point'+(count('w')===3?' / fly anywhere.':'.');
+ else $('msg').innerText=hand.w>0?'Place piece: '+hand.w+' left.':'Tap your piece, tap green point'+(count('w')===3?' / fly anywhere.':'.');
 }
 function doMove(p,move){
  if(move.from>=0)board[move.from]=null;else hand[p]--;
@@ -310,25 +298,31 @@ function aiCapture(){
  let targets=capturable('b');
  targets.sort((a,b)=>(inMill(b)?1:0)-(inMill(a)?1:0));
  board[targets[0]]=null;
- $('msg').innerText='Black made mill and shot your cow!';
+ $('msg').innerText='Black made mill and shot your piece!';
  endTurn();
 }
 function tap(i){
  if(over||thinking||turn!=='w')return;
  if(capture){
   if(capturable('w').includes(i)){
+   pushHistory();
    board[i]=null;coins+=10;
-   $('msg').innerText='🔫 Shot black cow! +10 🪙';endTurn();
-  }else $('msg').innerText='Tap black cow not in a mill.';
+   $('msg').innerText='🔫 Shot black piece! +10 🪙';endTurn();
+  }else $('msg').innerText='Tap black piece not in a mill.';
   return;
  }
- if(hand.w>0){if(!board[i])doMove('w',{from:-1,to:i});return}
+ if(hand.w>0){
+  if(!board[i]){pushHistory();doMove('w',{from:-1,to:i})}
+  return;
+ }
  if(selected!==null){
   let moves=legalMoves('w').filter(m=>m.from===selected);
-  if(moves.some(m=>m.to===i)){doMove('w',{from:selected,to:i});return}
+  if(moves.some(m=>m.to===i)){
+   pushHistory();doMove('w',{from:selected,to:i});return;
+  }
  }
  if(board[i]==='w'){
-  selected=i;$('msg').innerText='Cow selected. Tap green point.';draw();
+  selected=i;$('msg').innerText='Piece selected. Tap green point.';draw();
  }
 }
 c.addEventListener('pointerup',e=>{
@@ -353,11 +347,21 @@ document.querySelectorAll('[data-level]').forEach(b=>{
  };
 });
 $('newBtn').onclick=newGame;
+$('undoBtn').onclick=()=>{
+ if(thinking||turn!=='w'){$('msg').innerText='Wait for Black to finish.';return}
+ if(!history.length){$('msg').innerText='Nothing to undo.';return}
+ if(coins<20){$('msg').innerText='Undo needs 20 🪙, you have '+coins+' 🪙.';return}
+ coins-=20;
+ let s=JSON.parse(history.pop());
+ board=s.board;hand=s.hand;turn='w';selected=null;capture=s.capture;over=false;
+ $('msg').innerText='↩️ Undo done. -20 🪙';
+ draw();
+};
 $('hintBtn').onclick=()=>{
  if(over||turn!=='w')return;
  if(coins<20){$('msg').innerText='Hint needs 20 🪙, you have '+coins+' 🪙.';return}
  coins-=20;
- if(capture)$('msg').innerText='Hint: shoot highlighted red black cow.';
+ if(capture)$('msg').innerText='Hint: shoot highlighted red black piece.';
  else{
   let moves=legalMoves('w');
   let mill=moves.find(m=>{
@@ -367,7 +371,7 @@ $('hintBtn').onclick=()=>{
   let block=moves.find(m=>MILLS.some(mm=>mm.includes(m.to)&&mm.filter(j=>board[j]==='b').length===2));
   let m=mill||block||moves[0];
   selected=m.from>=0?m.from:null;
-  $('msg').innerText='Hint: '+(m.from>=0?'move cow to':'place cow on')+' green point '+(m.to+1)+'. -20 🪙';
+  $('msg').innerText='Hint: '+(m.from>=0?'move piece to':'place piece on')+' green point. -20 🪙';
  }
  draw();
 };
