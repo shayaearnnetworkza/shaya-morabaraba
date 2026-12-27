@@ -2,13 +2,12 @@
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Shaya Morabaraba 3D (Murabaraba) - Free Morabaraba Game</title>
-<meta name="description" content="Free South African Morabaraba 3D (Murabaraba) game by Shaya Earn Network. Place 12 cows, make diagonal mills, shoot opponent cows, play vs computer.">
+<title>Shaya Morabaraba (Murabaraba) - Free Morabaraba Game</title>
+<meta name="description" content="Free South African Morabaraba (Murabaraba) game by Shaya Earn Network. Detailed wooden board, diagonal lines, place 12 cows, make mills, shoot opponent cows.">
 <meta name="theme-color" content="#170d05">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
 :root{--bg:#170d05;--panel:#241407;--line:#5c3a16;--muted:#d6b48a;--gold:#f5c518}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -25,8 +24,7 @@ a{color:var(--gold);text-decoration:none}
 .stat small{color:var(--muted);font-size:9px;letter-spacing:1px}
 .stat b{display:block;font-size:18px}
 .levels,.controls{display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
-#board{width:100%;height:520px;border:3px solid #8a5a1d;border-radius:20px;overflow:hidden;touch-action:none;box-shadow:0 0 35px rgba(245,158,11,.35);background:#2a1605}
-#board canvas{width:100%!important;height:520px!important;display:block}
+canvas{width:100%;max-width:540px;height:auto;display:block;margin:auto;border:3px solid #8a5a1d;border-radius:22px;touch-action:none;box-shadow:0 18px 45px rgba(0,0,0,.55),0 0 35px rgba(245,158,11,.35);background:#5a3510}
 button{background:var(--panel);color:#fff;border:1px solid var(--line);border-radius:99px;padding:11px 15px;font-weight:900;cursor:pointer}
 button.on{background:var(--gold);color:#111}
 .btn{display:block;background:var(--gold);color:#111;padding:14px;border-radius:99px;font-weight:900;margin-top:14px}
@@ -39,7 +37,7 @@ button.on{background:var(--gold);color:#111}
 <body>
 <div class="wrap">
 <header class="top">
-<a class="logo" href="index.html">SHAYA <span>MORABARABA 3D</span><small>MURABARABA • BY SHAYA EARN NETWORK</small></a>
+<a class="logo" href="index.html">SHAYA <span>MORABARABA</span><small>MURABARABA • BY SHAYA EARN NETWORK</small></a>
 <div class="pill">🪙 <span id="coins">0</span></div>
 </header>
 
@@ -56,29 +54,28 @@ button.on{background:var(--gold);color:#111}
 <button data-level="hard">🔴 Hard</button>
 </div>
 
-<div id="board"></div>
-<p class="mut" id="msg">Tap empty point to place cow. Diagonal mills count. Drag to tilt 3D board.</p>
+<canvas id="game" width="1080" height="1080"></canvas>
+<p class="mut" id="msg">Tap empty point to place cow. Diagonal mills count.</p>
 
 <div class="controls">
 <button id="newBtn">🐄 New Game</button>
 <button id="hintBtn">💡 Hint 20 🪙</button>
-<button id="flipBtn">🔄 Flip</button>
 <button id="shareBtn">Share</button>
 </div>
 
 <div class="banner-box"><div data-banner-id="6157619"></div></div>
-
 <a class="btn" href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Open Shaya Earn Network</a>
-<p class="mut">© 2026 Shaya Earn Network • Shaya Morabaraba 3D (Murabaraba)</p>
+<p class="mut">© 2026 Shaya Earn Network • Shaya Morabaraba (Murabaraba)</p>
 </div>
 
 <nav class="bottom-nav">
-<a class="active" href="index.html">Morabaraba 3D</a>
+<a class="active" href="index.html">Morabaraba</a>
 <a href="https://shayaearnnetworkza.github.io/shaya-earn-network/">Shaya Earn</a>
 </nav>
 
 <script>
 const $=id=>document.getElementById(id);
+const c=$('game'),x=c.getContext('2d'),W=1080;
 const P=[[0,0],[3,0],[6,0],[1,1],[3,1],[5,1],[2,2],[3,2],[4,2],[0,3],[1,3],[2,3],[4,3],[5,3],[6,3],[2,4],[3,4],[4,4],[1,5],[3,5],[5,5],[0,6],[3,6],[6,6]];
 const MILLS=[
 [0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14],[15,16,17],[18,19,20],[21,22,23],
@@ -95,10 +92,11 @@ let board,hand,turn,selected,capture,over,thinking=false;
 let level=localStorage.shayaMuraLevel||'normal';
 let coins=+localStorage.shayaMuraCoins||0;
 
-function count(p){return board.filter(v=>v===p).length}
-function total(p){return count(p)+hand[p]}
-function inMill(i,b=board){return MILLS.some(m=>m.includes(i)&&m.every(j=>b[j]===b[i]))}
-function makesMill(i,p,b=board){return MILLS.some(m=>m.includes(i)&&m.every(j=>j===i||b[j]===p))}
+const count=p=>board.filter(v=>v===p).length;
+const total=p=>count(p)+hand[p];
+const inMill=(i,b=board)=>MILLS.some(m=>m.includes(i)&&m.every(j=>b[j]===b[i]));
+const makesMill=(i,p,b=board)=>MILLS.some(m=>m.includes(i)&&m.every(j=>j===i||b[j]===p));
+const xy=i=>({x:130+P[i][0]*(820/6),y:130+P[i][1]*(820/6)});
 
 function legalMoves(p){
  let moves=[];
@@ -115,14 +113,12 @@ function legalMoves(p){
  });
  return moves;
 }
-
 function capturable(p){
  let opp=p==='w'?'b':'w',all=[];
  board.forEach((v,i)=>{if(v===opp)all.push(i)});
  let free=all.filter(i=>!inMill(i));
  return free.length?free:all;
 }
-
 function save(){
  $('mine').innerText=total('w');
  $('hand').innerText=hand.w;
@@ -131,120 +127,94 @@ function save(){
  $('coins').innerText=coins;
  localStorage.shayaMuraCoins=coins;
 }
-
-/* 3D */
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x2a1605);
-
-const camera=new THREE.PerspectiveCamera(50,1,0.1,100);
-let angle=0,tilt=0.72,dist=11;
-
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.shadowMap.enabled=true;
-renderer.setClearColor(0x2a1605,1);
-$('board').appendChild(renderer.domElement);
-
-function resize(){
- let w=$('board').clientWidth||520,h=520;
- renderer.setSize(w,h,false);
- camera.aspect=w/h;
- camera.updateProjectionMatrix();
+function roundRect(a,b,w,h,r){
+ x.beginPath();
+ x.moveTo(a+r,b);
+ x.arcTo(a+w,b,a+w,b+h,r);
+ x.arcTo(a+w,b+h,a,b+h,r);
+ x.arcTo(a,b+h,a,b,r);
+ x.arcTo(a,b,a+w,b,r);
+ x.closePath();
 }
-window.addEventListener('resize',resize);
-window.addEventListener('load',resize);
+function drawWood(){
+ let g=x.createLinearGradient(0,0,W,W);
+ g.addColorStop(0,'#c07a24');g.addColorStop(.35,'#8a4f12');
+ g.addColorStop(.65,'#6b3a0d');g.addColorStop(1,'#3d1e05');
+ x.fillStyle=g;x.fillRect(0,0,W,W);
 
-scene.add(new THREE.AmbientLight(0xffffff,0.75));
-let sun=new THREE.DirectionalLight(0xffe6a3,1.4);
-sun.position.set(6,12,6);
-sun.castShadow=true;
-scene.add(sun);
+ for(let i=0;i<7;i++){
+  x.fillStyle=i%2?'rgba(255,205,120,.06)':'rgba(0,0,0,.08)';
+  x.fillRect(0,i*155,W,155);
+  x.fillStyle='rgba(35,16,3,.55)';
+  x.fillRect(0,i*155,W,4);
+ }
+ x.lineWidth=3;
+ for(let i=0;i<90;i++){
+  let y=(i*47)%W;
+  x.strokeStyle=i%3?'rgba(255,214,150,.13)':'rgba(45,20,4,.22)';
+  x.beginPath();x.moveTo(-20,y);
+  x.bezierCurveTo(260,y+18*Math.sin(i),720,y-22*Math.cos(i),W+20,y+10*Math.sin(i*2));
+  x.stroke();
+ }
+ for(let i=0;i<14;i++){
+  let kx=(i*173)%980+50,ky=(i*241)%980+50;
+  x.strokeStyle='rgba(45,20,4,.28)';x.lineWidth=4;
+  x.beginPath();x.ellipse(kx,ky,28,14,i,0,Math.PI*2);x.stroke();
+  x.beginPath();x.ellipse(kx,ky,14,7,i,0,Math.PI*2);x.stroke();
+ }
+ let v=x.createRadialGradient(W/2,W/2,260,W/2,W/2,760);
+ v.addColorStop(0,'rgba(255,230,160,.14)');
+ v.addColorStop(1,'rgba(0,0,0,.48)');
+ x.fillStyle=v;x.fillRect(0,0,W,W);
 
-let glow=new THREE.PointLight(0xf59e0b,0.9,25);
-glow.position.set(0,6,0);
-scene.add(glow);
+ x.strokeStyle='#2a1605';x.lineWidth=26;roundRect(22,22,W-44,W-44,52);x.stroke();
+ x.strokeStyle='#f5c518';x.lineWidth=5;roundRect(42,42,W-84,W-84,42);x.stroke();
+ x.strokeStyle='rgba(255,240,190,.45)';x.lineWidth=2;roundRect(58,58,W-116,W-116,34);x.stroke();
 
-const woodMat=new THREE.MeshStandardMaterial({color:0xa06a24,metalness:0.2,roughness:0.55});
-const woodDark=new THREE.MeshStandardMaterial({color:0x5a3510,metalness:0.25,roughness:0.5});
-const lineMat=new THREE.MeshStandardMaterial({color:0x1c0d02,metalness:0.3,roughness:0.4});
-const goldLineMat=new THREE.MeshBasicMaterial({color:0xf5c518});
-const goldMat=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:0.9,roughness:0.22});
-const blackMat=new THREE.MeshStandardMaterial({color:0x151515,metalness:0.7,roughness:0.32});
-const greenMat=new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:0.9});
-const redMat=new THREE.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:0.95});
-
-let boardGroup=new THREE.Group();
-let pieceGroup=new THREE.Group();
-let hintGroup=new THREE.Group();
-scene.add(boardGroup,pieceGroup,hintGroup);
-
-let base=new THREE.Mesh(new THREE.BoxGeometry(8.6,0.5,8.6),woodDark);
-base.position.y=-0.3;
-base.receiveShadow=true;
-boardGroup.add(base);
-
-let top=new THREE.Mesh(new THREE.BoxGeometry(8.1,0.22,8.1),woodMat);
-top.position.y=0;
-top.receiveShadow=true;
-boardGroup.add(top);
-
-function pos3(i){return{x:P[i][0]-3,z:P[i][1]-3}}
-
-function lineBetween(a,b,mat,y,w){
- let A=pos3(a),B=pos3(b);
- let dx=B.x-A.x,dz=B.z-A.z;
- let len=Math.hypot(dx,dz);
- let m=new THREE.Mesh(new THREE.BoxGeometry(len,0.06,w),mat);
- m.position.set((A.x+B.x)/2,y,(A.z+B.z)/2);
- m.rotation.y=-Math.atan2(dz,dx);
- boardGroup.add(m);
+ x.fillStyle='#f5c518';x.font='900 34px Arial';x.textAlign='center';
+ x.fillText('SHAYA MORABARABA',W/2,88);
+ x.fillStyle='rgba(255,235,190,.85)';x.font='700 20px Arial';
+ x.fillText('MURABARABA • SOUTH AFRICA',W/2,1015);
 }
-
-MILLS.forEach(m=>{
- lineBetween(m[0],m[2],lineMat,0.14,0.14);
- lineBetween(m[0],m[2],goldLineMat,0.18,0.04);
-});
-
-P.forEach((p,i)=>{
- let a=pos3(i);
- let hole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.1,24),lineMat);
- hole.position.set(a.x,0.16,a.z);
- hole.userData.point=i;
- boardGroup.add(hole);
-});
-
-function makeCow(color,i){
- let g=new THREE.Group(),a=pos3(i);
- let mat=color==='w'?goldMat:blackMat;
- g.position.set(a.x,0.12,a.z);
-
- let body=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.42,0.24,28),mat);
- body.position.y=0.14;
- body.castShadow=true;
- g.add(body);
-
- let dome=new THREE.Mesh(new THREE.SphereGeometry(0.3,28,18),mat);
- dome.scale.y=0.62;
- dome.position.y=0.3;
- dome.castShadow=true;
- g.add(dome);
-
- let ring=new THREE.Mesh(
-  new THREE.TorusGeometry(0.36,0.035,12,36),
-  selected===i?greenMat:goldLineMat
- );
- ring.rotation.x=Math.PI/2;
- ring.position.y=0.28;
- g.add(ring);
-
- g.traverse(o=>o.userData.point=i);
- return g;
+function drawLine(a,b){
+ let A=xy(a),B=xy(b);
+ x.lineCap='round';
+ x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=22;
+ x.beginPath();x.moveTo(A.x,A.y+5);x.lineTo(B.x,B.y+5);x.stroke();
+ x.strokeStyle='#241203';x.lineWidth=16;
+ x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke();
+ x.strokeStyle='#f5c518';x.lineWidth=4;
+ x.beginPath();x.moveTo(A.x,A.y-4);x.lineTo(B.x,B.y-4);x.stroke();
 }
+function drawCow(i,color){
+ let a=xy(i),gold=color==='w';
+ x.fillStyle='rgba(0,0,0,.45)';
+ x.beginPath();x.ellipse(a.x,a.y+42,52,16,0,0,Math.PI*2);x.fill();
 
+ x.strokeStyle=gold?'#fff0a8':'#d1d5db';x.lineWidth=10;x.lineCap='round';
+ x.beginPath();x.moveTo(a.x-34,a.y-24);x.quadraticCurveTo(a.x-62,a.y-48,a.x-48,a.y-66);x.stroke();
+ x.beginPath();x.moveTo(a.x+34,a.y-24);x.quadraticCurveTo(a.x+62,a.y-48,a.x+48,a.y-66);x.stroke();
+
+ let g=x.createRadialGradient(a.x-18,a.y-24,8,a.x,a.y,58);
+ if(gold){g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#f5c518');g.addColorStop(.75,'#b45309');g.addColorStop(1,'#713f12')}
+ else{g.addColorStop(0,'#9ca3af');g.addColorStop(.35,'#374151');g.addColorStop(.75,'#111827');g.addColorStop(1,'#000')}
+ x.fillStyle=g;
+ x.strokeStyle=selected===i?'#22c55e':gold?'#fff2b0':'#e5e7eb';
+ x.lineWidth=selected===i?9:5;
+ x.shadowColor=selected===i?'#22c55e':'rgba(0,0,0,.5)';
+ x.shadowBlur=selected===i?26:12;
+ x.beginPath();x.arc(a.x,a.y,50,0,Math.PI*2);x.fill();x.stroke();
+ x.shadowBlur=0;
+
+ x.fillStyle=gold?'rgba(255,255,255,.55)':'rgba(255,255,255,.25)';
+ x.beginPath();x.ellipse(a.x-18,a.y-26,20,11,-.6,0,Math.PI*2);x.fill();
+
+ x.font='48px Arial';x.textAlign='center';x.textBaseline='middle';
+ x.fillText('🐄',a.x,a.y+3);
+}
 function draw(){
- while(pieceGroup.children.length)pieceGroup.remove(pieceGroup.children[0]);
- while(hintGroup.children.length)hintGroup.remove(hintGroup.children[0]);
-
- board.forEach((v,i)=>{if(v)pieceGroup.add(makeCow(v,i))});
+ drawWood();
+ MILLS.forEach(m=>drawLine(m[0],m[2]));
 
  let hints=[];
  if(turn==='w'&&!over){
@@ -253,85 +223,70 @@ function draw(){
   else if(selected!==null)hints=legalMoves('w').filter(m=>m.from===selected).map(m=>m.to);
  }
 
- hints.forEach(i=>{
-  let a=pos3(i);
-  let h=new THREE.Mesh(
-   new THREE.TorusGeometry(0.3,0.05,12,36),
-   capture?redMat:greenMat
-  );
-  h.rotation.x=Math.PI/2;
-  h.position.set(a.x,0.24,a.z);
-  h.userData.point=i;
-  hintGroup.add(h);
+ P.forEach((p,i)=>{
+  let a=xy(i);
+  let g=x.createRadialGradient(a.x-5,a.y-6,2,a.x,a.y,24);
+  g.addColorStop(0,'#5a3510');g.addColorStop(1,'#120801');
+  x.fillStyle=g;x.strokeStyle='#f5c518';x.lineWidth=3;
+  x.beginPath();x.arc(a.x,a.y,21,0,Math.PI*2);x.fill();x.stroke();
+
+  if(hints.includes(i)){
+   x.strokeStyle=capture?'#ef4444':'#22c55e';x.lineWidth=8;
+   x.shadowColor=x.strokeStyle;x.shadowBlur=22;
+   x.beginPath();x.arc(a.x,a.y,38,0,Math.PI*2);x.stroke();
+   x.shadowBlur=0;
+  }
+  x.fillStyle='rgba(255,240,190,.75)';
+  x.font='700 17px Arial';x.textAlign='center';
+  x.fillText(i+1,a.x,a.y-34);
  });
 
+ board.forEach((v,i)=>{if(v)drawCow(i,v)});
+
+ if(over){
+  x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,W,W);
+  x.fillStyle='#f5c518';x.font='900 92px Arial';x.textAlign='center';
+  x.fillText(count('b')<3?'YOU WIN!':'GAME OVER',W/2,W/2);
+ }
  save();
 }
-
 function newGame(){
- board=Array(24).fill(null);
- hand={w:12,b:12};
- turn='w';
- selected=null;
- capture=false;
- over=false;
- thinking=false;
+ board=Array(24).fill(null);hand={w:12,b:12};turn='w';
+ selected=null;capture=false;over=false;thinking=false;
  $('msg').innerText='Level '+level.toUpperCase()+'. Tap empty point. Diagonal mills count.';
  draw();
 }
-
 function checkEnd(){
  if(hand.w===0&&hand.b===0){
   if(count('w')<3||legalMoves('w').length===0){
-   over=true;
-   $('msg').innerText='Black wins! Tap New Game.';
-   return true;
+   over=true;$('msg').innerText='Black wins! Tap New Game.';return true;
   }
   if(count('b')<3||legalMoves('b').length===0){
-   over=true;
-   coins+=100;
-   $('msg').innerText='🏆 You win Morabaraba! +100 🪙';
-   return true;
+   over=true;coins+=100;$('msg').innerText='🏆 You win Morabaraba! +100 🪙';return true;
   }
  }
  return false;
 }
-
 function afterMove(p,to){
  if(makesMill(to,p)&&capturable(p).length){
   capture=true;
-  if(p==='w'){
-   $('msg').innerText='🔫 Mill! Tap black cow to shoot.';
-   draw();
-  }else{
-   setTimeout(aiCapture,550);
-  }
+  if(p==='w'){$('msg').innerText='🔫 Mill! Tap black cow to shoot.';draw()}
+  else setTimeout(aiCapture,550);
   return;
  }
  endTurn();
 }
-
 function endTurn(){
- capture=false;
- selected=null;
+ capture=false;selected=null;
  if(checkEnd()){draw();return}
- turn=turn==='w'?'b':'w';
- draw();
+ turn=turn==='w'?'b':'w';draw();
  if(turn==='b')setTimeout(aiMove,600);
- else $('msg').innerText=hand.w>0
-  ?'Place cow: '+hand.w+' left.'
-  :'Tap your cow, tap green point'+(count('w')===3?' / fly anywhere.':'.');
+ else $('msg').innerText=hand.w>0?'Place cow: '+hand.w+' left.':'Tap your cow, tap green point'+(count('w')===3?' / fly anywhere.':'.');
 }
-
 function doMove(p,move){
- if(move.from>=0)board[move.from]=null;
- else hand[p]--;
- board[move.to]=p;
- selected=null;
- draw();
- afterMove(p,move.to);
+ if(move.from>=0)board[move.from]=null;else hand[p]--;
+ board[move.to]=p;selected=null;draw();afterMove(p,move.to);
 }
-
 function scoreMove(move){
  let b=[...board];
  if(move.from>=0)b[move.from]=null;
@@ -342,26 +297,15 @@ function scoreMove(move){
  if([4,10,12,19].includes(move.to))s+=40;
  return s;
 }
-
 function aiMove(){
  if(over)return;
- thinking=true;
- $('msg').innerText='Black thinking...';
+ thinking=true;$('msg').innerText='Black thinking...';
  let moves=legalMoves('b');
- if(!moves.length){
-  thinking=false;
-  checkEnd();
-  draw();
-  return;
- }
+ if(!moves.length){thinking=false;checkEnd();draw();return}
  moves.sort((a,b)=>scoreMove(b)-scoreMove(a));
- let move=level==='easy'&&Math.random()<0.55
-  ?moves[Math.floor(Math.random()*moves.length)]
-  :moves[0];
- thinking=false;
- doMove('b',move);
+ let move=level==='easy'&&Math.random()<0.55?moves[Math.floor(Math.random()*moves.length)]:moves[0];
+ thinking=false;doMove('b',move);
 }
-
 function aiCapture(){
  let targets=capturable('b');
  targets.sort((a,b)=>(inMill(b)?1:0)-(inMill(a)?1:0));
@@ -369,160 +313,73 @@ function aiCapture(){
  $('msg').innerText='Black made mill and shot your cow!';
  endTurn();
 }
-
 function tap(i){
  if(over||thinking||turn!=='w')return;
-
  if(capture){
   if(capturable('w').includes(i)){
-   board[i]=null;
-   coins+=10;
-   $('msg').innerText='🔫 Shot black cow! +10 🪙';
-   endTurn();
-  }else{
-   $('msg').innerText='Tap black cow not in a mill.';
-  }
+   board[i]=null;coins+=10;
+   $('msg').innerText='🔫 Shot black cow! +10 🪙';endTurn();
+  }else $('msg').innerText='Tap black cow not in a mill.';
   return;
  }
-
- if(hand.w>0){
-  if(!board[i])doMove('w',{from:-1,to:i});
-  return;
- }
-
+ if(hand.w>0){if(!board[i])doMove('w',{from:-1,to:i});return}
  if(selected!==null){
   let moves=legalMoves('w').filter(m=>m.from===selected);
-  if(moves.some(m=>m.to===i)){
-   doMove('w',{from:selected,to:i});
-   return;
-  }
+  if(moves.some(m=>m.to===i)){doMove('w',{from:selected,to:i});return}
  }
-
  if(board[i]==='w'){
-  selected=i;
-  $('msg').innerText='Cow selected. Tap green point.';
-  draw();
+  selected=i;$('msg').innerText='Cow selected. Tap green point.';draw();
  }
 }
-
-const ray=new THREE.Raycaster();
-const mouse=new THREE.Vector2();
-let dragging=false,lastX=0,lastY=0,moved=0;
-
-renderer.domElement.addEventListener('pointerdown',e=>{
- lastX=e.clientX;
- lastY=e.clientY;
- dragging=true;
- moved=0;
-});
-
-renderer.domElement.addEventListener('pointermove',e=>{
- if(!dragging)return;
- let dx=e.clientX-lastX,dy=e.clientY-lastY;
- moved+=Math.abs(dx)+Math.abs(dy);
- if(moved>12){
-  angle-=dx*0.008;
-  tilt=Math.max(0.45,Math.min(1.2,tilt+dy*0.004));
- }
- lastX=e.clientX;
- lastY=e.clientY;
-});
-
-renderer.domElement.addEventListener('pointerup',e=>{
- dragging=false;
- if(moved>14)return;
- let r=renderer.domElement.getBoundingClientRect();
- mouse.x=((e.clientX-r.left)/r.width)*2-1;
- mouse.y=-((e.clientY-r.top)/r.height)*2+1;
- ray.setFromCamera(mouse,camera);
- let hits=ray.intersectObjects([hintGroup,pieceGroup,boardGroup],true);
- let hit=hits.find(h=>h.object.userData.point!==undefined);
- if(hit)tap(hit.object.userData.point);
-});
-
-function setLevels(){
- document.querySelectorAll('[data-level]').forEach(b=>{
-  b.classList.toggle('on',b.dataset.level===level);
+c.addEventListener('pointerup',e=>{
+ let r=c.getBoundingClientRect();
+ let mx=(e.clientX-r.left)*W/r.width;
+ let my=(e.clientY-r.top)*W/r.height;
+ let best=-1,bd=9999;
+ P.forEach((p,i)=>{
+  let a=xy(i),d=Math.hypot(mx-a.x,my-a.y);
+  if(d<bd){bd=d;best=i}
  });
+ if(bd<95)tap(best);
+});
+function setLevels(){
+ document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('on',b.dataset.level===level));
 }
-
 document.querySelectorAll('[data-level]').forEach(b=>{
  b.onclick=()=>{
   level=b.dataset.level;
   localStorage.shayaMuraLevel=level;
-  setLevels();
-  newGame();
+  setLevels();newGame();
  };
 });
-
 $('newBtn').onclick=newGame;
-$('flipBtn').onclick=()=>angle+=Math.PI;
-
 $('hintBtn').onclick=()=>{
  if(over||turn!=='w')return;
- if(coins<20){
-  $('msg').innerText='Hint needs 20 🪙, you have '+coins+' 🪙.';
-  return;
- }
+ if(coins<20){$('msg').innerText='Hint needs 20 🪙, you have '+coins+' 🪙.';return}
  coins-=20;
- if(capture){
-  $('msg').innerText='Hint: shoot highlighted red black cow.';
- }else{
+ if(capture)$('msg').innerText='Hint: shoot highlighted red black cow.';
+ else{
   let moves=legalMoves('w');
   let mill=moves.find(m=>{
-   let b=[...board];
-   if(m.from>=0)b[m.from]=null;
+   let b=[...board];if(m.from>=0)b[m.from]=null;
    return makesMill(m.to,'w',b);
   });
-  let block=moves.find(m=>
-   MILLS.some(mm=>mm.includes(m.to)&&mm.filter(j=>board[j]==='b').length===2)
-  );
+  let block=moves.find(m=>MILLS.some(mm=>mm.includes(m.to)&&mm.filter(j=>board[j]==='b').length===2));
   let m=mill||block||moves[0];
   selected=m.from>=0?m.from:null;
   $('msg').innerText='Hint: '+(m.from>=0?'move cow to':'place cow on')+' green point '+(m.to+1)+'. -20 🪙';
  }
  draw();
 };
-
 $('shareBtn').onclick=async()=>{
- const d={
-  title:'Shaya Morabaraba 3D',
-  text:'Play Shaya Morabaraba (Murabaraba) free',
-  url:location.href
- };
- if(navigator.share){
-  try{await navigator.share(d)}catch(e){}
- }else{
-  await navigator.clipboard.writeText(location.href);
-  $('msg').innerText='Link copied.';
- }
+ const d={title:'Shaya Morabaraba',text:'Play Shaya Morabaraba (Murabaraba) free',url:location.href};
+ if(navigator.share){try{await navigator.share(d)}catch(e){}}
+ else{await navigator.clipboard.writeText(location.href);$('msg').innerText='Link copied.'}
 };
-
-function animate(){
- requestAnimationFrame(animate);
- camera.position.set(
-  Math.sin(angle)*dist*Math.sin(tilt),
-  Math.cos(tilt)*dist+3,
-  Math.cos(angle)*dist*Math.sin(tilt)
- );
- camera.lookAt(0,0,0);
- renderer.render(scene,camera);
-}
-
-if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js').catch(()=>{});
-}
-
-setLevels();
-resize();
-newGame();
-animate();
-setTimeout(resize,300);
-setTimeout(resize,1000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+setLevels();newGame();
 </script>
 
-<!-- ONCLICKA SHAYA MORABARABA 3D - AD CODE 477721 - INPAGE 6157618 - BANNER 6157619 -->
+<!-- ONCLICKA SHAYA MORABARABA - AD CODE 477721 - INPAGE 6157618 - BANNER 6157619 -->
 <script async src="https://js.wpadmngr.com/static/adManager.js" data-admpid="477721"></script>
-
-</body>
-</html>
+</body></html>
